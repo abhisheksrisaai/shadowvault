@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import AmberCascades from "../sections/AmberCascades";
 import LiquidGlassButton from "../components/LiquidGlassButton";
@@ -12,6 +13,10 @@ const iconMap: Record<string, React.ReactNode> = {
 
 function HomePage() {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    document.title = "ShadowVault - Personal Password Manager";
+  }, []);
 
   const handleEnterVault = () => {
     navigate("/login");

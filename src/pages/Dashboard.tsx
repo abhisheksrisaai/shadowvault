@@ -55,6 +55,10 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
+    useEffect(() => {
+    document.title = "Dashboard - ShadowVault";
+  }, []);
+
   const fetchItems = useCallback(async () => {
     if (!user) return;
     setIsLoading(true);

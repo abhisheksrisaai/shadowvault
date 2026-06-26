@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { KeyRound, Eye, EyeOff, Mail, Lock, Loader2, AlertCircle } from "lucide-react";
@@ -14,6 +14,10 @@ export default function Login() {
   const { isAuthenticated, isLoading } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("login");
+
+  useEffect(() => {
+    document.title = mode === "login" ? "Sign In - ShadowVault" : "Create Account - ShadowVault";
+  }, [mode]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
