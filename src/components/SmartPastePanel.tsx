@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { parseCredential, type ParsedCredential } from "@/lib/credential-parser";
-import { Wand2, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { classifyWithAI, loadAIClassifier } from "@/lib/ai-classifier";
+import { Wand2, ChevronDown, ChevronUp, Sparkles, Cpu, Loader2 } from "lucide-react";
 
 interface SmartPastePanelProps {
   onDetect: (result: ParsedCredential) => void;
@@ -14,16 +15,69 @@ const typeLabels: Record<string, string> = {
   personal: "Personal Info",
 };
 
+function isConfident(result: ParsedCredential): boolean {
+  const fieldCount = Object.values(result.fields).filter(Boolean).length;
+  if (result.type === "apikey" && result.fields.key) return true;
+  if (result.type === "creditcard" && result.fields.number) return true;
+  if (fieldCount >= 2) return true;
+  if (fieldCount === 1 && result.type !== "note") return true;
+  return false;
+}
+
 export default function SmartPastePanel({ onDetect }: SmartPastePanelProps) {
   const [expanded, setExpanded] = useState(false);
   const [pastedText, setPastedText] = useState("");
   const [preview, setPreview] = useState<ParsedCredential | null>(null);
   const [detected, setDetected] = useState(false);
+  const [aiReady, setAiReady] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiScore, setAiScore] = useState(0);
+  const [usingAI, setUsingAI] = useState(false);
 
-  const handleDetect = () => {
+  useEffect(() => {
+    if (expanded && !aiReady && !aiLoading) {
+      setAiLoading(true);
+      loadAIClassifier().then((ok) => {
+        setAiReady(ok);
+        setAiLoading(false);
+      });
+    }
+  }, [expanded, aiReady, aiLoading]);
+
+  const handleDetect = async () => {
     if (!pastedText.trim()) return;
-    const result = parseCredential(pastedText);
-    setPreview(result);
+
+    const regexResult = parseCredential(pastedText);
+    setAiScore(0);
+    setUsingAI(false);
+
+    if (isConfident(regexResult)) {
+      setPreview(regexResult);
+      setDetected(true);
+      return;
+    }
+
+    if (aiReady) {
+      try {
+        const scores = await classifyWithAI(pastedText);
+        if (scores.length > 0 && scores[0].score > 0.45) {
+          const top = scores[0];
+          setAiScore(top.score);
+          setUsingAI(true);
+          if (top.type !== regexResult.type) {
+            setPreview({ ...regexResult, type: top.type });
+          } else {
+            setPreview(regexResult);
+          }
+          setDetected(true);
+          return;
+        }
+      } catch {
+        // fall through to regex result
+      }
+    }
+
+    setPreview(regexResult);
     setDetected(true);
   };
 
@@ -89,6 +143,32 @@ export default function SmartPastePanel({ onDetect }: SmartPastePanelProps) {
         <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <Sparkles style={{ width: "14px", height: "14px" }} />
           Smart Paste — Auto-Detect
+          {aiReady && (
+            <span
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+                fontSize: "10px",
+                color: "rgba(255, 255, 255, 0.35)",
+                textTransform: "none",
+                letterSpacing: "0",
+              }}
+            >
+              <Cpu style={{ width: "10px", height: "10px" }} />
+              AI
+            </span>
+          )}
+          {aiLoading && (
+            <Loader2
+              style={{
+                width: "10px",
+                height: "10px",
+                color: "rgba(255, 255, 255, 0.35)",
+                animation: "spin 1s linear infinite",
+              }}
+            />
+          )}
         </span>
         {expanded ? (
           <ChevronUp style={{ width: "14px", height: "14px", opacity: 0.7 }} />
@@ -111,7 +191,7 @@ export default function SmartPastePanel({ onDetect }: SmartPastePanelProps) {
               lineHeight: 1.5,
             }}
           >
-            Paste a URL, credentials, API key, or any text. The agent will
+            Paste a URL, credentials, API key, or any text. The AI agent will
             detect the type and fill the form automatically.
           </p>
 
@@ -190,7 +270,7 @@ export default function SmartPastePanel({ onDetect }: SmartPastePanelProps) {
               }}
             >
               <Wand2 style={{ width: "14px", height: "14px" }} />
-              Auto-Detect
+              Auto-Detect{aiLoading ? " (Loading AI...)" : ""}
             </button>
           ) : (
             <div
@@ -217,12 +297,28 @@ export default function SmartPastePanel({ onDetect }: SmartPastePanelProps) {
                     color: "#E8C496",
                     textTransform: "uppercase",
                     letterSpacing: "1px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
                   }}
                 >
                   Detected:{" "}
                   <span style={{ color: "#FFFFFF" }}>
                     {typeLabels[preview?.type || "note"]}
                   </span>
+                  {usingAI && aiScore > 0 && (
+                    <span
+                      style={{
+                        fontSize: "9px",
+                        color: "rgba(255, 255, 255, 0.3)",
+                        background: "rgba(255, 255, 255, 0.05)",
+                        padding: "1px 6px",
+                        letterSpacing: "0",
+                      }}
+                    >
+                      AI {(aiScore * 100).toFixed(0)}%
+                    </span>
+                  )}
                 </span>
                 <span
                   style={{
