@@ -1,18 +1,21 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "@/hooks/useAuth";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { KeyRound, Eye, EyeOff, Mail, Lock, Loader2, AlertCircle } from "lucide-react";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import OtpVerification from "@/components/OtpVerification";
 
 type Mode = "login" | "register";
 
 export default function Login() {
   const { isAuthenticated, isLoading } = useAuth();
   const navigate = useNavigate();
+  const isMobile = useMediaQuery("(max-width: 768px)");
   const [mode, setMode] = useState<Mode>("login");
 
   useEffect(() => {
@@ -23,8 +26,11 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showOtp, setShowOtp] = useState(false);
+  const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+  const [pendingEmail, setPendingEmail] = useState("");
 
-  if (isAuthenticated) {
+  if (isAuthenticated && !showOtp) {
     navigate("/dashboard");
     return null;
   }
@@ -51,11 +57,14 @@ export default function Login() {
     setSubmitting(true);
     try {
       if (mode === "login") {
-        await signInWithEmailAndPassword(auth, email, password);
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        setPendingUserId(cred.user.uid);
+        setPendingEmail(email);
+        setShowOtp(true);
       } else {
         await createUserWithEmailAndPassword(auth, email, password);
+        navigate("/dashboard");
       }
-      navigate("/dashboard");
     } catch (err: unknown) {
       const code =
         err && typeof err === "object" && "code" in err
@@ -89,6 +98,20 @@ export default function Login() {
       setSubmitting(false);
     }
   };
+
+  if (showOtp && pendingUserId) {
+    return (
+      <OtpVerification
+        userId={pendingUserId}
+        email={pendingEmail}
+        onVerified={() => navigate("/dashboard")}
+        onCancel={() => {
+          setShowOtp(false);
+          setPendingUserId(null);
+        }}
+      />
+    );
+  }
 
   const inputStyle: React.CSSProperties = {
     width: "100%",
@@ -140,9 +163,10 @@ export default function Login() {
           border: "1px solid rgba(212, 165, 116, 0.15)",
           width: "100%",
           maxWidth: "400px",
-          padding: "48px",
+          padding: isMobile ? "32px 24px" : "48px",
           position: "relative",
           zIndex: 10,
+          margin: isMobile ? "16px" : "0",
         }}
       >
         {/* Icon */}

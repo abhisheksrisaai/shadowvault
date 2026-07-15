@@ -1,8 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import {
   Search,
   Plus,
+  Menu,
+  X,
   Lock,
   Key,
   FileText,
@@ -33,6 +36,15 @@ const categoryFilters = [
   { type: "personal" as const, label: "Personal Info", icon: User },
 ];
 
+const categoryTitleMap: Record<string, string> = {
+  all: "Your Vault",
+  password: "Passwords",
+  apikey: "API Keys",
+  creditcard: "Credit Cards",
+  note: "Secure Notes",
+  personal: "Personal Info",
+};
+
 const typeColorMap: Record<string, string> = {
   password: "#E8C496",
   apikey: "#96B8E8",
@@ -54,6 +66,9 @@ export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const isMobile = useMediaQuery("(max-width: 768px)");
+  const isTablet = useMediaQuery("(max-width: 1024px)");
 
     useEffect(() => {
     document.title = "Dashboard - ShadowVault";
@@ -114,7 +129,7 @@ export default function Dashboard() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "260px 1fr",
+          gridTemplateColumns: isMobile ? "1fr" : isTablet ? "220px 1fr" : "260px 1fr",
           gap: "0px",
           paddingTop: "64px",
           minHeight: "100vh",
@@ -122,18 +137,68 @@ export default function Dashboard() {
           margin: "0 auto",
         }}
       >
+        {/* Mobile Sidebar Overlay */}
+        {isMobile && mobileSidebarOpen && (
+          <div
+            onClick={() => setMobileSidebarOpen(false)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.6)",
+              zIndex: 40,
+            }}
+          />
+        )}
+
         {/* Sidebar */}
         <aside
           style={{
             background: "rgba(15, 15, 15, 0.85)",
             backdropFilter: "blur(12px)",
             borderRight: "1px solid rgba(255, 255, 255, 0.08)",
-            padding: "24px",
+            padding: isMobile ? "24px 16px" : "24px",
             display: "flex",
             flexDirection: "column",
             gap: "24px",
+            ...(isMobile
+              ? {
+                  position: "fixed",
+                  top: "64px",
+                  left: 0,
+                  bottom: 0,
+                  width: "280px",
+                  zIndex: 45,
+                  transform: mobileSidebarOpen
+                    ? "translateX(0)"
+                    : "translateX(-100%)",
+                  transition: "transform 0.3s ease",
+                }
+              : {}),
           }}
         >
+          {/* Mobile Sidebar Header */}
+          {isMobile && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+              }}
+            >
+              <button
+                onClick={() => setMobileSidebarOpen(false)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "rgba(255,255,255,0.5)",
+                  cursor: "pointer",
+                  padding: "4px",
+                }}
+              >
+                <X style={{ width: "18px", height: "18px" }} />
+              </button>
+            </div>
+          )}
+
           {/* Search */}
           <div style={{ position: "relative" }}>
             <Search
@@ -186,7 +251,10 @@ export default function Dashboard() {
               return (
                 <button
                   key={filter.type}
-                  onClick={() => setSelectedType(filter.type)}
+                  onClick={() => {
+                    setSelectedType(filter.type);
+                    if (isMobile) setMobileSidebarOpen(false);
+                  }}
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -240,7 +308,10 @@ export default function Dashboard() {
 
           {/* Add Item Button */}
           <button
-            onClick={() => setIsAddDialogOpen(true)}
+            onClick={() => {
+              setIsAddDialogOpen(true);
+              if (isMobile) setMobileSidebarOpen(false);
+            }}
             style={{
               marginTop: "auto",
               width: "100%",
@@ -274,7 +345,7 @@ export default function Dashboard() {
         {/* Main Content */}
         <main
           style={{
-            padding: "40px",
+            padding: isMobile ? "24px 16px" : "40px",
           }}
         >
           <div
@@ -285,17 +356,34 @@ export default function Dashboard() {
               marginBottom: "32px",
             }}
           >
-            <h1
-              style={{
-                fontFamily: "'EB Garamond', serif",
-                fontWeight: 400,
-                fontSize: "32px",
-                color: "#FFFFFF",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Your Vault
-            </h1>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              {/* Mobile Menu Toggle */}
+              {isMobile && (
+                <button
+                  onClick={() => setMobileSidebarOpen(true)}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "rgba(255,255,255,0.7)",
+                    cursor: "pointer",
+                    padding: "4px",
+                  }}
+                >
+                  <Menu style={{ width: "20px", height: "20px" }} />
+                </button>
+              )}
+              <h1
+                style={{
+                  fontFamily: "'EB Garamond', serif",
+                  fontWeight: 400,
+                  fontSize: isMobile ? "26px" : "32px",
+                  color: "#FFFFFF",
+                  letterSpacing: "-0.01em",
+                }}
+              >
+                {categoryTitleMap[selectedType] || "Your Vault"}
+              </h1>
+            </div>
           </div>
 
           {error && (
@@ -356,7 +444,7 @@ export default function Dashboard() {
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
-                padding: "100px 0",
+                padding: isMobile ? "60px 0" : "100px 0",
                 gap: "20px",
               }}
             >
@@ -411,7 +499,9 @@ export default function Dashboard() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+                gridTemplateColumns: isMobile
+                  ? "1fr"
+                  : "repeat(auto-fill, minmax(320px, 1fr))",
                 gap: "16px",
               }}
             >

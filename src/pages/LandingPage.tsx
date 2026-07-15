@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import AmberCascades from "../sections/AmberCascades";
 import LiquidGlassButton from "../components/LiquidGlassButton";
 import { siteConfig, heroConfig, featuresConfig, footerConfig } from "../config";
@@ -13,6 +14,7 @@ const iconMap: Record<string, React.ReactNode> = {
 
 function HomePage() {
   const navigate = useNavigate();
+  const isMobile = useMediaQuery("(max-width: 768px)");
 
   useEffect(() => {
     document.title = "ShadowVault - Personal Password Manager";
@@ -46,7 +48,7 @@ function HomePage() {
             bottom: 0,
             left: 0,
             right: 0,
-            padding: "80px",
+            padding: isMobile ? "40px 24px" : "80px",
             zIndex: 10,
             pointerEvents: "none",
           }}
@@ -101,7 +103,7 @@ function HomePage() {
       <section
         style={{
           background: "#0a0a0a",
-          padding: "120px 80px",
+          padding: isMobile ? "80px 24px" : "120px 80px",
           position: "relative",
           zIndex: 5,
         }}
@@ -136,7 +138,7 @@ function HomePage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
+              gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
               gap: "24px",
             }}
           >
@@ -200,7 +202,7 @@ function HomePage() {
         style={{
           background: "#0a0a0a",
           borderTop: "1px solid rgba(255, 255, 255, 0.06)",
-          padding: "32px 80px",
+          padding: isMobile ? "24px" : "32px 80px",
         }}
       >
         <div
@@ -208,8 +210,10 @@ function HomePage() {
             maxWidth: "1200px",
             margin: "0 auto",
             display: "flex",
+            flexDirection: isMobile ? "column" : "row",
             justifyContent: "space-between",
             alignItems: "center",
+            gap: isMobile ? "12px" : "0",
           }}
         >
           <div
