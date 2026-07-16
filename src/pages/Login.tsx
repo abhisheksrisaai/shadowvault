@@ -30,11 +30,6 @@ export default function Login() {
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState("");
 
-  if (isAuthenticated && !showOtp) {
-    navigate("/dashboard");
-    return null;
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -111,6 +106,11 @@ export default function Login() {
         }}
       />
     );
+  }
+
+  if (isAuthenticated) {
+    navigate("/dashboard");
+    return null;
   }
 
   const inputStyle: React.CSSProperties = {
