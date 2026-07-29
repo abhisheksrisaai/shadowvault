@@ -209,7 +209,7 @@ export default function AddEditItemDialog({
     try {
       if (mode === "create") {
         await createVaultItem({
-          userId: user.uid,
+          user_id: user.id,
           type: selectedType as any,
           name,
           data,

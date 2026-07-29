@@ -1,17 +1,4 @@
-import {
-  collection,
-  query,
-  where,
-  getDocs,
-  getDoc,
-  doc,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  Timestamp,
-  type FirestoreError,
-} from "firebase/firestore";
-import { db } from "./firebase";
+import { supabase } from "./supabase";
 
 export type VaultItemType =
   | "password"
@@ -22,28 +9,19 @@ export type VaultItemType =
 
 export interface VaultItem {
   id: string;
-  userId: string;
+  user_id: string;
   type: VaultItemType;
   name: string;
   data: Record<string, string>;
   favorite: boolean;
-  createdAt: Date;
-  updatedAt: Date;
+  created_at: string;
+  updated_at: string;
 }
 
-export type VaultItemInput = Omit<VaultItem, "id" | "createdAt" | "updatedAt">;
-
-const COLLECTION = "vault_items";
-
-function firestoreDate(ts: Timestamp | null | undefined): Date {
-  return ts?.toDate() ?? new Date();
-}
+export type VaultItemInput = Pick<VaultItem, "user_id" | "type" | "name" | "data" | "favorite">;
 
 function handleError(err: unknown): never {
-  const msg =
-    err && typeof err === "object" && "code" in err
-      ? (err as FirestoreError).message
-      : String(err);
+  const msg = err instanceof Error ? err.message : String(err);
   throw new Error(msg);
 }
 
@@ -51,62 +29,59 @@ export async function listVaultItems(
   userId: string,
   type?: VaultItemType,
 ): Promise<VaultItem[]> {
+  if (!supabase) throw new Error("Supabase not configured");
   try {
-    const constraints = [where("userId", "==", userId)];
-    if (type) {
-      constraints.push(where("type", "==", type));
-    }
-    const q = query(collection(db, COLLECTION), ...constraints);
-    const snapshot = await getDocs(q);
-    return snapshot.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          userId: data.userId as string,
-          type: data.type as VaultItemType,
-          name: data.name as string,
-          data: (data.data ?? {}) as Record<string, string>,
-          favorite: (data.favorite ?? false) as boolean,
-          createdAt: firestoreDate(data.createdAt as Timestamp | null),
-          updatedAt: firestoreDate(data.updatedAt as Timestamp | null),
-        };
-      })
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+    let query = supabase
+      .from("vault_items")
+      .select("*")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false });
+
+    if (type) query = query.eq("type", type);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data ?? []) as VaultItem[];
   } catch (err) {
     handleError(err);
   }
 }
 
 export async function getVaultItem(id: string): Promise<VaultItem | null> {
+  if (!supabase) throw new Error("Supabase not configured");
   try {
-    const snap = await getDoc(doc(db, COLLECTION, id));
-    if (!snap.exists()) return null;
-    const data = snap.data();
-    return {
-      id: snap.id,
-      userId: data.userId as string,
-      type: data.type as VaultItemType,
-      name: data.name as string,
-      data: (data.data ?? {}) as Record<string, string>,
-      favorite: (data.favorite ?? false) as boolean,
-      createdAt: firestoreDate(data.createdAt as Timestamp | null),
-      updatedAt: firestoreDate(data.updatedAt as Timestamp | null),
-    };
+    const { data, error } = await supabase
+      .from("vault_items")
+      .select("*")
+      .eq("id", id)
+      .single();
+    if (error) {
+      if (error.code === "PGRST116") return null;
+      throw error;
+    }
+    return data as VaultItem;
   } catch (err) {
     handleError(err);
   }
 }
 
 export async function createVaultItem(input: VaultItemInput): Promise<string> {
+  if (!supabase) throw new Error("Supabase not configured");
   try {
-    const now = Timestamp.now();
-    const docRef = await addDoc(collection(db, COLLECTION), {
-      ...input,
-      createdAt: now,
-      updatedAt: now,
-    });
-    return docRef.id;
+    const { data, error } = await supabase
+      .from("vault_items")
+      .insert({
+        user_id: input.user_id,
+        type: input.type,
+        name: input.name,
+        data: input.data,
+        favorite: input.favorite ?? false,
+      })
+      .select("id")
+      .single();
+
+    if (error) throw error;
+    return data.id;
   } catch (err) {
     handleError(err);
   }
@@ -116,19 +91,24 @@ export async function updateVaultItem(
   id: string,
   updates: Partial<Pick<VaultItem, "name" | "data" | "favorite">>,
 ): Promise<void> {
+  if (!supabase) throw new Error("Supabase not configured");
   try {
-    await updateDoc(doc(db, COLLECTION, id), {
-      ...updates,
-      updatedAt: Timestamp.now(),
-    });
+    const { error } = await supabase
+      .from("vault_items")
+      .update(updates)
+      .eq("id", id);
+
+    if (error) throw error;
   } catch (err) {
     handleError(err);
   }
 }
 
 export async function deleteVaultItem(id: string): Promise<void> {
+  if (!supabase) throw new Error("Supabase not configured");
   try {
-    await deleteDoc(doc(db, COLLECTION, id));
+    const { error } = await supabase.from("vault_items").delete().eq("id", id);
+    if (error) throw error;
   } catch (err) {
     handleError(err);
   }

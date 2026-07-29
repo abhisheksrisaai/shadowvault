@@ -1,11 +1,11 @@
 import { Routes, Route } from "react-router-dom";
-import { hasConfig } from "./lib/firebase";
+import { hasConfig } from "./lib/supabase";
 import LandingPage from "./pages/LandingPage";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 
-function FirebaseSetupPage() {
+function SupabaseSetupPage() {
   return (
     <div
       style={{
@@ -35,7 +35,7 @@ function FirebaseSetupPage() {
             margin: "0 0 16px",
           }}
         >
-          Firebase Not Configured
+          Supabase Not Configured
         </h1>
         <p
           style={{
@@ -47,7 +47,7 @@ function FirebaseSetupPage() {
             margin: "0 0 24px",
           }}
         >
-          To use this app, you need to set up a Firebase project and add your
+          To use this app, you need to set up a Supabase project and add your
           credentials to the <code style={{ color: "#E8C496" }}>.env</code>{" "}
           file in the project root.
         </p>
@@ -87,22 +87,22 @@ function FirebaseSetupPage() {
             <li>
               Go to{" "}
               <a
-                href="https://console.firebase.google.com"
+                href="https://supabase.com/dashboard"
                 target="_blank"
                 rel="noopener"
                 style={{ color: "#E8C496" }}
               >
-                Firebase Console
+                Supabase Dashboard
               </a>{" "}
               and create a project
             </li>
-            <li>Enable Email/Password authentication</li>
-            <li>Create a Firestore database</li>
+            <li>Enable Email/Password auth in Authentication → Providers</li>
+            <li>Run the SQL migration (SQL Editor) to create the vault_items table</li>
             <li>
-              Register a Web App and copy the Firebase config
+              Copy your Project URL and anon key from Settings → API
             </li>
             <li>
-              Paste the values into <code style={{ color: "#E8C496" }}>.env</code>
+              Paste them into <code style={{ color: "#E8C496" }}>.env</code>
             </li>
           </ol>
         </div>
@@ -126,7 +126,7 @@ function FirebaseSetupPage() {
 
 export default function App() {
   if (!hasConfig) {
-    return <FirebaseSetupPage />;
+    return <SupabaseSetupPage />;
   }
 
   return (

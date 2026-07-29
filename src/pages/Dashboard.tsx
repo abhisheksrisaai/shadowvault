@@ -80,7 +80,7 @@ export default function Dashboard() {
     setError("");
     try {
       const data = await listVaultItems(
-        user.uid,
+        user.id,
         selectedType === "all" ? undefined : (selectedType as VaultItemType),
       );
       setItems(data);

@@ -100,19 +100,7 @@ export default function AppNavigation() {
                     padding: "4px",
                   }}
                 >
-                  {user.photoURL ? (
-                    <img
-                      src={user.photoURL}
-                      alt={user.displayName || "User"}
-                      style={{
-                        width: "32px",
-                        height: "32px",
-                        borderRadius: "50%",
-                        objectFit: "cover",
-                        border: "1px solid rgba(212, 165, 116, 0.3)",
-                      }}
-                    />
-                  ) : (
+                  {user.email ? (
                     <div
                       style={{
                         width: "32px",
@@ -133,6 +121,29 @@ export default function AppNavigation() {
                         }}
                       >
                         {(user.email || "U").charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        width: "32px",
+                        height: "32px",
+                        borderRadius: "50%",
+                        background: "rgba(212, 165, 116, 0.2)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        border: "1px solid rgba(212, 165, 116, 0.3)",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: "'GeistMono', monospace",
+                          fontSize: "12px",
+                          color: "#E8C496",
+                        }}
+                      >
+                        U
                       </span>
                     </div>
                   )}

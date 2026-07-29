@@ -3,11 +3,7 @@ import { useNavigate } from "react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { KeyRound, Eye, EyeOff, Mail, Lock, Loader2, AlertCircle } from "lucide-react";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-} from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { supabase } from "@/lib/supabase";
 
 type Mode = "login" | "register";
 
@@ -30,8 +26,8 @@ export default function Login() {
     e.preventDefault();
     setError("");
 
-    if (!auth) {
-      setError("Firebase is not configured. Check your .env file");
+    if (!supabase) {
+      setError("Supabase is not configured. Check your .env file");
       return;
     }
 
@@ -48,40 +44,35 @@ export default function Login() {
     setSubmitting(true);
     try {
       if (mode === "login") {
-        await signInWithEmailAndPassword(auth, email, password);
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (signInError) throw signInError;
         navigate("/dashboard");
       } else {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const { error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+        });
+        if (signUpError) throw signUpError;
         navigate("/dashboard");
       }
     } catch (err: unknown) {
-      const code =
-        err && typeof err === "object" && "code" in err
-          ? (err as { code: string }).code
+      const message =
+        err && typeof err === "object" && "message" in err
+          ? (err as { message: string }).message
           : "";
-      switch (code) {
-        case "auth/user-not-found":
-        case "auth/invalid-credential":
-          setError("Invalid email or password");
-          break;
-        case "auth/email-already-in-use":
-          setError("An account with this email already exists");
-          break;
-        case "auth/weak-password":
-          setError("Password is too weak. Use at least 6 characters");
-          break;
-        case "auth/invalid-email":
-          setError("Invalid email address");
-          break;
-        case "auth/too-many-requests":
-          setError("Too many attempts. Please try again later");
-          break;
-        default:
-          setError(
-            mode === "login"
-              ? "Failed to sign in. Check your credentials"
-              : "Failed to create account",
-          );
+      if (message.includes("Invalid login")) {
+        setError("Invalid email or password");
+      } else if (message.includes("already registered")) {
+        setError("An account with this email already exists");
+      } else {
+        setError(
+          mode === "login"
+            ? "Failed to sign in. Check your credentials"
+            : "Failed to create account",
+        );
       }
     } finally {
       setSubmitting(false);
@@ -121,7 +112,6 @@ export default function Login() {
         overflow: "hidden",
       }}
     >
-      {/* Ambient glow */}
       <div
         style={{
           position: "absolute",
@@ -149,7 +139,6 @@ export default function Login() {
           margin: isMobile ? "16px" : "0",
         }}
       >
-        {/* Icon */}
         <div
           style={{
             display: "flex",
@@ -169,16 +158,11 @@ export default function Login() {
             }}
           >
             <KeyRound
-              style={{
-                width: "28px",
-                height: "28px",
-                color: "#E8C496",
-              }}
+              style={{ width: "28px", height: "28px", color: "#E8C496" }}
             />
           </div>
         </div>
 
-        {/* Title */}
         <h1
           style={{
             fontFamily: "'EB Garamond', serif",
@@ -206,7 +190,6 @@ export default function Login() {
             : "Set up your personal password manager"}
         </p>
 
-        {/* Error */}
         {error && (
           <div
             style={{
@@ -228,7 +211,6 @@ export default function Login() {
         )}
 
         <form onSubmit={handleSubmit}>
-          {/* Email */}
           <div style={{ position: "relative", marginBottom: "14px" }}>
             <Mail
               style={{
@@ -259,7 +241,6 @@ export default function Login() {
             />
           </div>
 
-          {/* Password */}
           <div style={{ position: "relative", marginBottom: "24px" }}>
             <Lock
               style={{
@@ -312,7 +293,6 @@ export default function Login() {
             </button>
           </div>
 
-          {/* Submit */}
           <button
             type="submit"
             disabled={submitting || isLoading}
@@ -359,7 +339,6 @@ export default function Login() {
           </button>
         </form>
 
-        {/* Toggle mode */}
         <p
           style={{
             fontFamily: "'Inter', sans-serif",
@@ -375,19 +354,11 @@ export default function Login() {
               Don't have an account?{" "}
               <button
                 type="button"
-                onClick={() => {
-                  setMode("register");
-                  setError("");
-                }}
+                onClick={() => { setMode("register"); setError(""); }}
                 style={{
-                  background: "none",
-                  border: "none",
-                  color: "#E8C496",
-                  fontFamily: "'GeistMono', monospace",
-                  fontSize: "13px",
-                  fontWeight: 300,
-                  cursor: "pointer",
-                  padding: 0,
+                  background: "none", border: "none", color: "#E8C496",
+                  fontFamily: "'GeistMono', monospace", fontSize: "13px",
+                  fontWeight: 300, cursor: "pointer", padding: 0,
                   textDecoration: "underline",
                 }}
               >
@@ -399,19 +370,11 @@ export default function Login() {
               Already have an account?{" "}
               <button
                 type="button"
-                onClick={() => {
-                  setMode("login");
-                  setError("");
-                }}
+                onClick={() => { setMode("login"); setError(""); }}
                 style={{
-                  background: "none",
-                  border: "none",
-                  color: "#E8C496",
-                  fontFamily: "'GeistMono', monospace",
-                  fontSize: "13px",
-                  fontWeight: 300,
-                  cursor: "pointer",
-                  padding: 0,
+                  background: "none", border: "none", color: "#E8C496",
+                  fontFamily: "'GeistMono', monospace", fontSize: "13px",
+                  fontWeight: 300, cursor: "pointer", padding: 0,
                   textDecoration: "underline",
                 }}
               >
@@ -421,27 +384,17 @@ export default function Login() {
           )}
         </p>
 
-        {/* Back link */}
         <button
           onClick={() => navigate("/")}
           style={{
-            display: "block",
-            margin: "16px auto 0",
-            background: "none",
-            border: "none",
-            fontFamily: "'GeistMono', monospace",
-            fontSize: "12px",
-            fontWeight: 300,
-            color: "rgba(255, 255, 255, 0.4)",
-            cursor: "pointer",
+            display: "block", margin: "16px auto 0", background: "none",
+            border: "none", fontFamily: "'GeistMono', monospace",
+            fontSize: "12px", fontWeight: 300,
+            color: "rgba(255, 255, 255, 0.4)", cursor: "pointer",
             transition: "color 0.2s ease",
           }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = "#E8C496";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = "rgba(255, 255, 255, 0.4)";
-          }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = "#E8C496"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = "rgba(255, 255, 255, 0.4)"; }}
         >
           Back to home
         </button>
